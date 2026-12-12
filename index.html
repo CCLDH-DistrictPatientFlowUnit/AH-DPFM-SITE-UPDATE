@@ -225,9 +225,12 @@ function gen(raw,h){
   dcLine(3,"dc","SITE DISCHARGES");dcLine(4,"ed","ED ACCESSIBLE WARD DISCHARGES");
   P(5,staff3(v.pmTotal,v.pmEd,v.pmIps,v.pm,"PM"));P(5,staff3(v.ndTotal,v.ndEd,v.ndIps,v.nd,"ND"));
   L(5,["net"],()=>`Net Capacity: ${q("net")}`,1);
-  {const sD=isD(v.surge),cD=blank(v.capped)||isD(v.capped);
-   if(sD)P(5,cD?"":`${q("capped")} CAPPED BEDS`,0,1);else if(blank(v.surge))P(5,undefined);else{
-    P(5,`${q("surge")} SURGE beds open`+(cD?"":` | ${q("capped")} CAPPED BEDS`),0,1)}}
+  {const sD=isD(v.surge),sIn=!blank(v.surge)&&!sD,cIn=!blank(v.capped)&&!isD(v.capped);
+   if(sIn&&cIn){const d=n("surge")-n("capped");
+     P(5,`${q("surge")} SURGE | ${q("capped")} CAPPED`+(isNaN(d)?"":d>0?` | ${fmt(d)} Above bed base`:d<0?` | ${fmt(-d)} Below bed base`:" | At bed base"),0,1)}
+   else if(cIn)P(5,`${q("capped")} CAPPED`,0,1);
+   else if(sIn)P(5,`${q("surge")} SURGE`,0,1);
+   else if(sD)P(5,"",0,1);else P(5,undefined)}
   P(6,q("notes"),0,1);return o}
 /*END*/
 const ACT="Actions:\nED/TOC: What is causing delays and congestion? What are the contributing factors in ED?\nCapacity: What is the site capacity, and how are we tracking?\nStaffing: PM, ND, AM.\nCan you organise a hot swap?";
@@ -316,7 +319,8 @@ function rowsMOH(){
   const ssuReady=grp(["ssuReady"],/^SSU ready beds:/);
   const pm=staff3(g.pmTotal,g.pmEd,g.pmIps,g.pm,"PM");
   const nd=staff3(g.ndTotal,g.ndEd,g.ndIps,g.nd,"ND");
-  const surge=blank(g.surge)?undefined:isD(g.surge)?(blank(g.capped)||isD(g.capped)?"":`${t(g.capped)} CAPPED BEDS`):by(/SURGE beds open|CAPPED BEDS/);
+  const surge=(()=>{const sD=isD(g.surge),sIn=!blank(g.surge)&&!sD,cIn=!blank(g.capped)&&!isD(g.capped);
+    return sIn||cIn?by(/\bSURGE\b|\bCAPPED\b/):sD?"":undefined})();
   return[["Site level",siteLevel],["Total ED patients",edMain],["ED NB",edNb],["SSU NB",ssuNb],["ED Ready beds",edReady],["SSU Ready beds",ssuReady],["PM staffing",pm],["ND staffing",nd],["SURGE",surge]]}
 function linesMOH(){const o=[];if($("#hdr").checked)o.push({t:heading(),b:1});rowsMOH().filter(([,v])=>v).forEach(([,v])=>o.push({t:v}));const c=t(D[DK()].comments||"");if(c)c.split("\n").forEach(z=>{if(z.trim())o.push({t:z})});return o}
 function updateMOH(){const r=rowsMOH(),w=r.filter(([,v])=>v===undefined).length,c=t(D[DK()].comments||""),has=r.some(([,v])=>v)||!!c,none=r.every(([,v])=>v===undefined)&&!c;
