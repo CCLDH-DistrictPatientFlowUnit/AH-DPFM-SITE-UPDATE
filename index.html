@@ -180,7 +180,9 @@ const split=s=>{const i=s.includes("/")?s.indexOf("/"):s.indexOf(".");return i<0
 function staff(x,lab){if(isD(x))return"";if(blank(x))return;const s=t(x).replace(/^[-\u2013\u2212]/,""),p=split(s),l=p?p[0]:s;
   if(isNaN(Number(l||"x")))return`${lab} Nurse staffing: ${s}`;if(!parseFloat(l))return`${lab} Nurse staffing even`+(p&&parseFloat(p[1])?` | -${p[1].replace(/^[-\u2013\u2212]/,"")} in ED`:"");
   return`${lab} Nurse staffing -${l}`+(p&&p[1]?` | -${p[1]} in ED`:"")}
-function staffNum(x){const v=t(x).replace(/^[-\u2013\u2212]/,"").trim();if(!v)return null;const n=parseFloat(v);return isNaN(n)?v:n}
+function staffNum(x){const v=t(x).trim();if(!v)return null;const m=v.match(/^([+\-\u2013\u2212])?\s*(.*)$/),n=parseFloat(m[2]);
+  if(isNaN(n))return v;return m[1]==="+"?Math.abs(n):-Math.abs(n)}
+function staffFmt(n){return(n>0?"+":"-")+Math.abs(n)}
 function staff3(tot,ed,ips,legacy,lab){
   if(blank(tot)&&blank(ed)&&blank(ips)){
     if(blank(legacy))return;
@@ -193,11 +195,11 @@ function staff3(tot,ed,ips,legacy,lab){
   if(typeof tn==="string")return`${lab} Nurse staffing: ${t(tot)}`;
   const parts=[];
   const en=staffNum(ed),ip=staffNum(ips);
-  if(typeof en==="number"&&en)parts.push(`-${Math.abs(en)} in ED`);
-  if(typeof ip==="number"&&ip)parts.push(`-${Math.abs(ip)} in IPS`);
+  if(typeof en==="number"&&en)parts.push(`${staffFmt(en)} in ED`);
+  if(typeof ip==="number"&&ip)parts.push(`${staffFmt(ip)} in IPS`);
   if(tn===null)return`${lab} Nurse staffing ${parts.join(" and ")}`;
   if(!tn)return`${lab} Nurse staffing even`+(parts.length?` (${parts.join(" and ")})`:"");
-  return`${lab} Nurse staffing -${Math.abs(tn)}`+(parts.length?` (${parts.join(" and ")})`:"")}
+  return`${lab} Nurse staffing ${staffFmt(tn)}`+(parts.length?` (${parts.join(" and ")})`:"")}
 function gen(raw,h){
   const v={...raw,toc:t(raw.toc).replace(/\s*%$/,"")},o=[],P=(s,x,hd,bd)=>o.push({s,x,hd,bd}),n=k=>num(v[k]),q=k=>t(v[k]);
   const st=(ks,txt)=>ks.some(k=>isD(v[k]))?"skip":ks.some(k=>blank(v[k]))?"wait":(txt||ks.every(k=>!isNaN(n(k))))?"ok":"wait";
