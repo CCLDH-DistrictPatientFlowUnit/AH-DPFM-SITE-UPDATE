@@ -628,12 +628,6 @@ function rpBuild(){
       <div class="rpRow" style="margin-top:9px">${sel("ready","Ready beds for transfer out")}${sel("plans","Upcoming plans")}</div>
       <div class="rpRow" style="margin-top:7px">${sel("acuteDis","Upcoming discharges")}${sel("acutePtsCount","PTS pickup")}</div>
       <div id="rpAcutePtsRows"></div></div>
-      <span class="rpSub" style="margin-top:9px">Ready beds for transfer out</span><div class="rpChips">${rpNumChips("ready",10)}</div>
-      <span class="rpSub" style="margin-top:9px">Upcoming plans</span><div class="rpChips">${rpNumChips("plans",10)}</div>
-      <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips">${rpNumChips("acuteDis",10)}</div>
-      <span class="rpSub" style="margin-top:9px">PTS transfers out</span>
-      <div id="rpAcutePtsRows"></div>
-      <div class="rpChips" style="margin-top:8px"><button type="button" class="rpChip" data-rpadd="acutePtsRows">+ Add PTS transfer</button></div></div>
     <div class="rpSec"><h4>SSU</h4><div class="rpRow" style="flex-wrap:nowrap;align-items:flex-end">
       <label style="min-width:0"><span style="white-space:nowrap;font-size:11px">At</span><input data-rp="ssuCur" placeholder="e.g. 12" inputmode="numeric" autocomplete="off"></label>
       <label style="min-width:0"><span style="white-space:nowrap;font-size:11px">Of</span><input data-rp="ssuCap" placeholder="e.g. 12" inputmode="numeric" autocomplete="off"></label>
