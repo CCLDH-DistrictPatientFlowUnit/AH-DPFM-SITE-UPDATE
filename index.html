@@ -252,12 +252,10 @@ function gen(raw,h){
   L(1,["edNb","ssuNb","edNbPlans","ssuNbPlans",...(h==="Wyong"?["gdh"]:[])],()=>`Total NB patients across ED and SSU: ${fmt(n("edNb")+n("ssuNb")+(h==="Wyong"?n("gdh"):0))} | Total NB patients with plans: ${fmt(n("edNbPlans")+n("ssuNbPlans"))}`);
   L(1,["edReady","ssuReady"],()=>`Total Ready beds across ED and SSU: ${fmt(n("edReady")+n("ssuReady"))}`);
   L(2,["toc"],()=>`TOC: ${q("toc")}%`);
-  {const br=q("ambCurrent"),on=q("ambPredicted"),leg=q("amb");
-   if(isD(br)||isD(on)||(!br&&!on&&isD(leg)))P(2,"");
-   else if((!br&&!on&&!leg)||(!br&&on&&!leg))P(2,undefined);
-   else{let a=br,b=on;
-     if(!br&&!on){const p=split(leg);a=p?p[0]:leg;b=p?p[1]||"":""}
-     P(2,`ANSW breaching TOC: ${a}`+(b?` | ANSW cars onsite: ${b}`:""))}}
+  {let a=q("amb");const p=a&&split(a);if(p)a=p[0];if(!a)a=q("ambCurrent");
+   if(isD(a))P(2,"");
+   else if(!a)P(2,undefined);
+   else P(2,`ANSW breaching TOC: ${a}`)}
   {const cur=q("carsCurrent"),pred=q("carsPredicted"),leg=q("cars");
    if(isD(cur)||isD(pred)||(!cur&&!pred&&isD(leg)))P(2,"");
    else if((!cur&&!pred&&!leg)||(!cur&&pred&&!leg))P(2,undefined);
@@ -281,7 +279,7 @@ const ACT="Actions:\nED/TOC: What is causing delays and congestion? What are the
 const SECS=[
  {t:"Site and ED",f:[["edTotal","Total ED patients","n"],["level","Site level","sel"],["edTbs","ED patients TBS","n"],["edNb","ED NB","n"],["edNbPlans","NB with plans","n"],["edReady","ED ready beds","n"],["gdh","Wyong \u2013 GDH ED admission","n"]]},
  {t:"EDSSU and totals",f:[["ssu","Total EDSSU patients","n"],["ssuNb","EDSSU NB","n"],["ssuNbPlans","EDSSU NB with plans","n"],["ssuReady","EDSSU ready beds","n"]]},
- {t:"TOC and ambulances",f:[["toc","TOC %","n"],["amb","Ambulances breaching TOC","s2","Breaching|Cars onsite"],["cars","Daily total cars","s2"]]},
+ {t:"TOC and ambulances",f:[["toc","TOC %","n"],["amb","Ambulances breaching TOC","n"],["cars","Daily total cars","s2"]]},
  {t:"Site discharges",f:[["dcTarget","DC target","n"],["dcGone","DC gone","n"],["dcYes","DC G2G yes","n"],["dcQry","DC G2G query","n"]]},
  {t:"ED accessible ward discharges",f:[["edTarget","DC target","n"],["edGone","DC gone","n"],["edYes","DC G2G yes","n"],["edQry","DC G2G query","n"]]},
  {t:"Staffing and capacity",f:[["pm","Staffing PM","s3","Total, ED and IPS shortfall. 0 = even"],["nd","Staffing ND","s3","Total, ED and IPS shortfall. 0 = even"],["net","Net capacity","x"],["surge","SURGE open","n"],["capped","Capped beds","x","D = none"]]},
@@ -320,6 +318,7 @@ function sgSync(){const d=D[DK()],r=sgTotal();if(r.any){d.surge=fmt(r.sum);d.sgA
   const el=document.querySelector('[data-k="surge"]');if(el)el.value=d.surge||"";sgShow()}
 function sgClear(){const d=D[DK()];WARDS[H].forEach((_,i)=>{delete d["sg"+i]});document.querySelectorAll('input[data-k^="sg"]').forEach(e=>{e.value=""});sgSync();save();update()}
 function build(){
+  if(D[H]&&!D[H].amb&&D[H].ambCurrent)D[H].amb=D[H].ambCurrent;
   document.documentElement.dataset.site=H;$("#site").innerHTML=ICON+`<i class="dv"></i><span>${H.toUpperCase()} ${VL[V]}</span>`;$("#copy").textContent=`Copy ${TT()} update`;
   $("#tabs").innerHTML=["Gosford","Wyong"].map(h=>`<button type="button" class="${h===H?"on":""}" data-h="${h}">${ICON}<i class="dv"></i><span>${h}</span></button>`).join("");
   $("#sub").innerHTML=[["site","Site update"],["15","15:00 update"],["moh","MOH update"],["ed","ED STEP"],["stp","Site STEP"]].map(([v,l])=>`<button type="button" class="${v===V?"on":""}" data-v="${v}">${l}</button>`).join("");
