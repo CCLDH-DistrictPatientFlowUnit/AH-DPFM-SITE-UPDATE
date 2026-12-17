@@ -543,6 +543,8 @@ disch:s=>{
 staffing:(s,site)=>{
   const role=site==="Wyong"?"AHNM":"SNM";
   if(s.staffAbove==="evenPm")return[`Site staffing even for PM, w/ ${role} working to improve for ND`,`Staffing even on the PM, ${role} working to improve for night shift`,`Site staffing even for PM — ${role} working to improve for ND`,`Even for PM, ${role} working to improve for ND`,`Site staffing even PM, ${role} working on improvements for ND`];
+  if(s.staffAbove==="evenNd")return[`Night staffing even`,`Site staffing even for ND`,`Staffing even overnight`,`Night shift staffing even`,`Site staffing even for night shift`];
+  if(s.staffAbove==="improveNd")return[`${role} continues to work on improving night staffing`,`Site staffing w/ ${role} continuing to work on improving night staffing`,`${role} continuing to work on improving ND staffing`,`Night staffing w/ ${role} working to improve`,`${role} working to improve night staffing`];
   if(s.staffAbove==="evenBoth")return[`Site staffing even for PM and ND`,`Staffing even for PM and night shift`,`Site staffing even on the PM and ND`,`Even staffing for PM and ND`,`Site staffing even for both PM and ND`];
   if(s.staffAbove)return[`Site staffing as above w/ ${role} working to improve`,`Staffing as above, ${role} working to improve`,`Site staffing as above — ${role} working to improve`,`As above for site staffing w/ ${role} working to improve`,`Site staffing as above w/ ${role} working on improvements`];
   const pm=rpStaff(s.pm),nd=rpStaff(s.nd);
@@ -637,7 +639,7 @@ function rpBuild(){
       <label style="min-width:0"><span style="white-space:nowrap;font-size:11px">Upcoming plans</span><select data-rp="ssuPlans" id="rpSel-ssuPlans"></select></label></div></div>
     <div class="rpSec"><h4>Discharges - tracking</h4><div class="rpChips">${chip("disch","exceed","Exceed both")}${chip("disch","meet","Meet both")}${chip("disch","short","Short of both")}${chip("disch","exceedSite","Exceed site, short ED")}${chip("disch","exceedEd","Short site, exceed ED")}</div></div>
     <div class="rpSec"><h4>Site staffing</h4><span class="rpSub">Pulls from the form above — or pick:</span>
-      <div class="rpChips" style="margin-top:6px">${chip("staffAbove","above","As above w/ SNM working to improve")}${chip("staffAbove","evenPm","Even for PM, w/ SNM working to improve for ND")}${chip("staffAbove","evenBoth","Even for both PM and ND")}</div>
+      <div class="rpChips" style="margin-top:6px">${chip("staffAbove","above","As above w/ SNM working to improve")}${chip("staffAbove","evenPm","Even for PM, w/ SNM working to improve for ND")}${chip("staffAbove","evenBoth","Even for both PM and ND")}${chip("staffAbove","evenNd","Night staffing even")}${chip("staffAbove","improveNd","SNM continues improving night staffing")}</div>
       <span class="rpSub" style="margin-top:9px">Areas of concern</span>
       <textarea data-rp="concerns" placeholder="Optional — only if there are any"></textarea></div>
     <div class="rpSec"><h4>Doctor staffing</h4><div class="rpRow">${inp("ratio","ED senior medical ratio","e.g. 3:1:3","text")}</div>
@@ -683,7 +685,8 @@ function rpRender(){
   const role=H==="Wyong"?"AHNM":"SNM";
   document.querySelectorAll('#rptPop [data-rpchip="staffAbove"]').forEach(el=>{
     if(el.dataset.rpval==="above")el.textContent=`As above w/ ${role} working to improve`;
-    if(el.dataset.rpval==="evenPm")el.textContent=`Even for PM, w/ ${role} working to improve for ND`});
+    if(el.dataset.rpval==="evenPm")el.textContent=`Even for PM, w/ ${role} working to improve for ND`;
+    if(el.dataset.rpval==="improveNd")el.textContent=`${role} continues improving night staffing`});
   const hr=$("#rpResusHeldRow");if(hr)hr.style.display=RP.resus==="0"?"flex":"none";
   const sg={unchanged:"#rpSurgeUnchanged",reduced:"#rpSurgeReduced",incDemand:"#rpSurgeDemand",incOpening:"#rpSurgeOpening"};
   for(const k in sg){const el=$(sg[k]);if(el)el.style.display=RP.surgeAdj===k?"flex":"none"}
