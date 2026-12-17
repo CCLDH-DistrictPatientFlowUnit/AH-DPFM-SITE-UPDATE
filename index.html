@@ -250,10 +250,20 @@ function gen(raw,h){
   L(1,["edNb","ssuNb","edNbPlans","ssuNbPlans",...(h==="Wyong"?["gdh"]:[])],()=>`Total NB patients across ED and SSU: ${fmt(n("edNb")+n("ssuNb")+(h==="Wyong"?n("gdh"):0))} | Total NB patients with plans: ${fmt(n("edNbPlans")+n("ssuNbPlans"))}`);
   L(1,["edReady","ssuReady"],()=>`Total Ready beds across ED and SSU: ${fmt(n("edReady")+n("ssuReady"))}`);
   L(2,["toc"],()=>`TOC: ${q("toc")}%`);
-  L(2,["amb"],()=>{const s=q("amb"),p=split(s);return p?`ANSW breaching TOC: ${p[0]}`+(p[1]?` | ANSW cars onsite: ${p[1]}`:""):`ANSW breaching TOC: ${s}`},1);
-  L(2,["cars"],()=>{const s=q("cars"),p=split(s),a=p?parseFloat(p[0]):NaN,b=p?parseFloat(p[1]):NaN;
-    if(!(a>=0)||!(b>0))return`ANSW total presentations: ${s}`;const d=a/b-1,pc=Math.round(Math.abs(d)*100)+"%";
-    return`ANSW total presentations: ${a} | Predicted: ${b} (${d>0?pc+" above prediction":d<0?pc+" below prediction":"On prediction"})`},1);
+  {const br=q("ambCurrent"),on=q("ambPredicted"),leg=q("amb");
+   if(isD(br)||isD(on)||(!br&&!on&&isD(leg)))P(2,"");
+   else if((!br&&!on&&!leg)||(!br&&on&&!leg))P(2,undefined);
+   else{let a=br,b=on;
+     if(!br&&!on){const p=split(leg);a=p?p[0]:leg;b=p?p[1]||"":""}
+     P(2,`ANSW breaching TOC: ${a}`+(b?` | ANSW cars onsite: ${b}`:""))}}
+  {const cur=q("carsCurrent"),pred=q("carsPredicted"),leg=q("cars");
+   if(isD(cur)||isD(pred)||(!cur&&!pred&&isD(leg)))P(2,"");
+   else if((!cur&&!pred&&!leg)||(!cur&&pred&&!leg))P(2,undefined);
+   else{let a=parseFloat(cur),b=parseFloat(pred);
+     if(!cur&&!pred){const p=split(leg);a=p?parseFloat(p[0]):parseFloat(leg);b=p?parseFloat(p[1]):NaN}
+     if(!(a>=0)||!(b>0))P(2,`ANSW total presentations: ${cur||leg}`);
+     else{const d=a/b-1,pc=Math.round(Math.abs(d)*100)+"%";
+       P(2,`ANSW total presentations: ${a} | Predicted: ${b} (${d>0?pc+" above prediction":d<0?pc+" below prediction":"On prediction"})`)}}}
   dcLine(3,"dc","SITE DISCHARGES");dcLine(4,"ed","ED ACCESSIBLE WARD DISCHARGES");
   P(5,staff3(v.pmTotal,v.pmEd,v.pmIps,v.pm,"PM"));P(5,staff3(v.ndTotal,v.ndEd,v.ndIps,v.nd,"ND"));
   L(5,["net"],()=>`Net Capacity: ${q("net")}`,1);
@@ -269,7 +279,7 @@ const ACT="Actions:\nED/TOC: What is causing delays and congestion? What are the
 const SECS=[
  {t:"Site and ED",f:[["edTotal","Total ED patients","n"],["level","Site level","sel"],["edTbs","ED patients TBS","n"],["edNb","ED NB","n"],["edNbPlans","NB with plans","n"],["edReady","ED ready beds","n"],["gdh","Wyong \u2013 GDH ED admission","n"]]},
  {t:"EDSSU and totals",f:[["ssu","Total EDSSU patients","n"],["ssuNb","EDSSU NB","n"],["ssuNbPlans","EDSSU NB with plans","n"],["ssuReady","EDSSU ready beds","n"]]},
- {t:"TOC and ambulances",f:[["toc","TOC %","n"],["amb","Ambulances breaching TOC","x","breaching/cars onsite, e.g. 3/12"],["cars","Daily total cars","x","actual/predicted, e.g. 70/71"]]},
+ {t:"TOC and ambulances",f:[["toc","TOC %","n"],["amb","Ambulances breaching TOC","s2","Breaching|Cars onsite"],["cars","Daily total cars","s2"]]},
  {t:"Site discharges",f:[["dcTarget","DC target","n"],["dcGone","DC gone","n"],["dcYes","DC G2G yes","n"],["dcQry","DC G2G query","n"]]},
  {t:"ED accessible ward discharges",f:[["edTarget","DC target","n"],["edGone","DC gone","n"],["edYes","DC G2G yes","n"],["edQry","DC G2G query","n"]]},
  {t:"Staffing and capacity",f:[["pm","Staffing PM","s3","Total, ED and IPS shortfall. 0 = even"],["nd","Staffing ND","s3","Total, ED and IPS shortfall. 0 = even"],["net","Net capacity","x"],["surge","SURGE open","n"],["capped","Capped beds","x","D = none"]]},
@@ -286,6 +296,11 @@ const SEC15=[["hat","HAT (aim 80%)","x"],["thr","ANSW Threshold","n","LOW up to 
 for(const h in D){try{const j=JSON.parse(localStorage.getItem(key(h)));if(j&&j.d===today())D[h]=j.v||{}}catch(e){}}
 function save(){try{localStorage.setItem(key(DK()),JSON.stringify({d:today(),v:D[DK()],t:Date.now()}))}catch(e){}}
 function field([k,l,m,hint]){const val=esc(D[DK()][k]||"");let c;
+  if(m==="s2"){const d=D[DK()];let cur=d[k+"Current"]||"",pred=d[k+"Predicted"]||"";
+    if(!cur&&!pred&&d[k]){const pp=split(t(d[k]));if(pp){cur=pp[0];pred=pp[1]||""}else{cur=t(d[k])}}
+    const ph=(hint||"Current|Predicted").split("|");
+    const inp=(kk,vv,p)=>`<input data-k="${kk}" value="${esc(vv)}" placeholder="${p}" inputmode="decimal" enterkeyhint="next" autocomplete="off">`;
+    return`<label class="f staff3"><div class="l"><span>${l}</span></div><span class="staff-inputs">${inp(k+"Current",cur,ph[0])}${inp(k+"Predicted",pred,ph[1]||"")}</span></label>`}
   if(m==="s3"){const d=D[DK()];let tot=d[k+"Total"]||"",ed=d[k+"Ed"]||"",ips=d[k+"Ips"]||"";
     if(!tot&&!ed&&!ips&&d[k]){const sv=t(d[k]).replace(/^[-\u2013\u2212]/,""),pp=split(sv);if(pp){tot=pp[0];ed=pp[1]||""}else{tot=sv}}
     const inp=(kk,vv,ph)=>`<input data-k="${kk}" value="${esc(vv)}" placeholder="${ph}" inputmode="decimal" enterkeyhint="next" autocomplete="off">`;
