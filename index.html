@@ -506,13 +506,14 @@ ready:s=>{
     rest.length?`${pre}${parts[0]} — ${rpJoin(rest)}.`:`${pre}${F}.`]},
 ssu:s=>{
   const cur=t(s.ssuCur);if(!cur)return null;
-  const cap=t(s.ssuCap),rd=t(s.ssuReady),d=t(s.ssuDis);
+  const cap=t(s.ssuCap),rd=t(s.ssuReady),pl=t(s.ssuPlans),d=t(s.ssuDis);
   const C=cap?` of ${cap}`:"";
   const tail=[];
   if(rd!=="")tail.push(`${rd} ready ${rpPl(rd,"bed")}`);
+  if(pl!=="")tail.push(`${pl} upcoming ${rpPl(pl,"plan")}`);
   if(d!=="")tail.push(`${d} upcoming ${rpPl(d,"discharge")}`);
   if(!tail.length)return[`SSU at ${cur}${C}`,`SSU ${cur}${C}`,`SSU at ${cur}${cap?`/${cap}`:""}`,`SSU occupancy ${cur}${C}`,`SSU ${cur}${C} occupied`];
-  if(rd===""&&d!==""){
+  if(rd===""&&pl===""&&d!==""){
     const D=` w/ ${d} upcoming ${rpPl(d,"discharge")}`;
     return[`SSU at ${cur}${C}${D}`,`SSU ${cur}${C}${D}`,`SSU at ${cur}${cap?`/${cap}`:""} with ${d} upcoming ${rpPl(d,"discharge")}`,`SSU occupancy ${cur}${C}, ${d} upcoming ${rpPl(d,"discharge")}`,`SSU ${cur}${C}, ${d} ${rpPl(d,"discharge")} upcoming`]}
   const F=rpJoin(tail);
@@ -567,8 +568,8 @@ function rpReport(s){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0,rpClearArmed=0;
-const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",resusPtsList:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",acutePtsList:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
-const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",resusPts:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",acutePts:"ready",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
+const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",resusPtsList:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",acutePtsList:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
+const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",resusPts:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",acutePts:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 const rpChip=(k,val,lab)=>`<button type="button" class="rpChip" data-rpchip="${k}" data-rpval="${val}">${lab}</button>`;
 const rpNumChips=(k,max,nil)=>{let h=nil?rpChip(k,"0","Nil"):"";for(let n=nil?1:0;n<=max;n++)h+=rpChip(k,String(n),String(n));return h};
@@ -599,7 +600,10 @@ function rpBuild(){
       <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips">${rpNumChips("acuteDis",10)}</div>
       <span class="rpSub" style="margin-top:9px">PTS pickup</span><div class="rpChips">${rpNumChips("acutePts",10)}</div>
       <div class="rpRow" id="rpAcutePtsList" style="margin-top:8px;display:none"></div></div>
-    <div class="rpSec"><h4>SSU</h4><div class="rpRow">${inp("ssuCur","At","e.g. 12")}${inp("ssuCap","Of","e.g. 12")}${inp("ssuReady","Ready beds","e.g. 2")}${inp("ssuDis","Upcoming discharges","e.g. 3")}</div></div>
+    <div class="rpSec"><h4>SSU</h4><div class="rpRow">${inp("ssuCur","At","e.g. 12")}${inp("ssuCap","Of","e.g. 12")}</div>
+      <span class="rpSub" style="margin-top:9px">Ready beds</span><div class="rpChips">${rpNumChips("ssuReady",12)}</div>
+      <span class="rpSub" style="margin-top:9px">Upcoming plans</span><div class="rpChips">${rpNumChips("ssuPlans",12)}</div>
+      <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips">${rpNumChips("ssuDis",12)}</div></div>
     <div class="rpSec"><h4>Discharges - tracking</h4><div class="rpChips">${chip("disch","exceed","Exceed both")}${chip("disch","meet","Meet both")}${chip("disch","short","Short of both")}${chip("disch","exceedSite","Exceed site, short ED")}${chip("disch","exceedEd","Short site, exceed ED")}</div></div>
     <div class="rpSec"><h4>Site staffing</h4><div class="rpRow">${inp("pm","PM","e.g. -1, 0, +1","text")}${inp("nd","Night shift","e.g. 0","text")}</div>
       <div class="rpChips" style="margin-top:8px">${chip("staffAbove","1","As above w/ SNM working to improve")}</div>
