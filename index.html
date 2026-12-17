@@ -439,9 +439,10 @@ const RP_BARRIERS={
 const RP_GEN={
 delays:s=>{
   const num=t(s.delaysHrs)||(s.delays&&s.delays!=="none"&&s.delays!=="nil"?s.delays:"");
-  let len=t(s.delaysLen);
-  if(/^\d+(\.\d+)?$/.test(len))len+=len==="1"?"hr":"hrs";
-  const up=len?` up to ${len}`:"";
+  let len=t(s.delaysLen),up="";
+  if(len){const m=len.match(/^([<>≤≥])\s*(.*)$/);
+    if(m){let v=m[2];if(/^\d+(\.\d+)?$/.test(v))v+=v==="1"?"hr":"hrs";up=` ${m[1]}${v} in length`}
+    else{if(/^\d+(\.\d+)?$/.test(len))len+=len==="1"?"hr":"hrs";up=` up to ${len}`}}
   if(num!==""){const n=parseInt(num,10);if(!n)return null;const d=rpPl(n,"delay");
     return[`${n} ${d} onsite${up}.`,`${n} delayed ANSW ${rpPl(n,"car")} onsite${len?`,${up}`:""}.`,`${n} ANSW ${d} onsite${up}.`,`Delays onsite: ${n}${len?`,${up}`:""}.`,`${n} ${d} onsite waiting to offload${len?`,${up}`:""}.`]}
   if(len)return[`Delays onsite${up}.`,`Onsite delays${up}.`,`ANSW delays onsite${up}.`,`Delays on site${up}.`,`Delayed cars onsite${up}.`];
@@ -584,8 +585,8 @@ function rpBuild(){
    <div class="rpHd"><h3 id="rpTitle">Report builder</h3><button type="button" class="rpX" id="rpClose" aria-label="Close">&times;</button></div>
    <div class="rpBody">
     <p class="rpHint">Fill in what applies — blank sections are left out of the report.</p>
-    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),String(n))).join("")}</div>
-      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other number","e.g. 14")}${inp("delaysLen","Delay length","e.g. 2hrs","text")}</div></div>
+    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),String(n))).join("")}<input data-rp="delaysHrs" placeholder="Other number" inputmode="numeric" autocomplete="off" style="width:128px;flex:none;border-radius:999px;text-align:center;padding:8px 10px"></div>
+      <div class="rpRow" style="margin-top:9px">${inp("delaysLen","Delay length","e.g. 2hrs or <2hrs","text")}</div></div>
     <div class="rpSec"><h4>ED barriers / challenges</h4><div class="rpChips">${RP_BCHIPS.map(([v,l])=>mchip(v,l)).join("")}</div>
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips">${chip("resus","0","Nil")}${chip("resus","1","1")}${chip("resus","2","2")}${chip("resus","3","3")}</div>
