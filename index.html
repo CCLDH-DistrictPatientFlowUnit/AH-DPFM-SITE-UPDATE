@@ -486,7 +486,7 @@ resus:s=>{
   return[`${bp}, ${F}.`,`${bp} w/ ${F}.`,`Resus: ${bpLow[0].toLowerCase()+bpLow.slice(1)}, ${F}.`,`${bp} — ${F}.`,`${bp}; ${F}.`]},
 ready:s=>{
   const hasBeds=s.acuteBeds!==""&&s.acuteBeds!=null;
-  const r=t(s.ready),p=t(s.plans),d=t(s.acuteDis),pts=rpPtsRows(s.acutePtsRows);
+  const r=t(s.ready),p=t(s.plans),d=t(s.acuteDis),pts=rpPtsCount(s.acutePtsRows,s.acutePtsCount);
   if(!hasBeds&&!r&&!p&&!d&&!pts)return null;
   if(!hasBeds&&!d&&!pts){
     const rb=r?`${r} Ready ${rpPl(r,"bed")} in acute pods for transfer out`:"";
@@ -598,8 +598,8 @@ function rpReport(s,site){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0,rpClearArmed=0;
-const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusHeld:"",resusReady:"",resusPlans:"",resusDis:"",resusPtsCount:"",resusPtsRows:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePtsRows:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",dischDone:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",surgeAdj:"",surgeAt:"",surgeClosed:"",surgeRedArea:"",surgeDemArea:"",surgeOpenArea:"",pts:"",v:{}});
-const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",resusPtsCount:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps",surgeAdj:"surge"};
+const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusHeld:"",resusReady:"",resusPlans:"",resusDis:"",resusPtsCount:"",resusPtsRows:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePtsCount:"",acutePtsRows:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",dischDone:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",surgeAdj:"",surgeAt:"",surgeClosed:"",surgeRedArea:"",surgeDemArea:"",surgeOpenArea:"",pts:"",v:{}});
+const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",resusPtsCount:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",acutePtsCount:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps",surgeAdj:"surge"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 const rpChip=(k,val,lab)=>`<button type="button" class="rpChip" data-rpchip="${k}" data-rpval="${val}">${lab}</button>`;
 const rpNumChips=(k,max,nil)=>{let h=nil?rpChip(k,"0","Nil"):"";for(let n=nil?1:0;n<=max;n++)h+=rpChip(k,String(n),String(n));return h};
@@ -624,7 +624,10 @@ function rpBuild(){
       <div class="rpRow" style="margin-top:9px">${sel("resusReady","Ready beds for transfer out")}${sel("resusPlans","Upcoming plans")}</div>
       <div class="rpRow" style="margin-top:9px">${sel("resusDis","Upcoming discharges")}${sel("resusPtsCount","PTS pickup")}</div>
       <div id="rpResusPtsRows"></div></div>
-    <div class="rpSec"><h4>Acute pods</h4><span class="rpSub">Beds available</span><div class="rpChips">${rpNumChips("acuteBeds",10)}</div>
+    <div class="rpSec"><h4>Acute pods</h4><span class="rpSub">Beds available</span><div class="rpChips">${rpNumChips("acuteBeds",10,"Nil")}</div>
+      <div class="rpRow" style="margin-top:9px">${sel("ready","Ready beds for transfer out")}${sel("plans","Upcoming plans")}</div>
+      <div class="rpRow" style="margin-top:7px">${sel("acuteDis","Upcoming discharges")}${sel("acutePtsCount","PTS pickup")}</div>
+      <div id="rpAcutePtsRows"></div></div>
       <span class="rpSub" style="margin-top:9px">Ready beds for transfer out</span><div class="rpChips">${rpNumChips("ready",10)}</div>
       <span class="rpSub" style="margin-top:9px">Upcoming plans</span><div class="rpChips">${rpNumChips("plans",10)}</div>
       <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips">${rpNumChips("acuteDis",10)}</div>
@@ -688,7 +691,9 @@ function rpRender(){
   const sg={unchanged:"#rpSurgeUnchanged",reduced:"#rpSurgeReduced",incDemand:"#rpSurgeDemand",incOpening:"#rpSurgeOpening"};
   for(const k in sg){const el=$(sg[k]);if(el)el.style.display=RP.surgeAdj===k?"flex":"none"}
   rpPtsRowsHtml("#rpResusPtsRows","resusPtsRows",parseInt(RP.resusPtsCount,10)||0);
-  rpPtsRowsHtml("#rpAcutePtsRows","acutePtsRows");
+  for(const k of["ready","plans","acuteDis","acutePtsCount"]){
+    const el=$("#rpSel-"+k);if(el)el.innerHTML=`<option value="">\u2014</option>`+Array.from({length:11},(_,n)=>`<option value="${n}">${n}</option>`).join("")}
+  rpPtsRowsHtml("#rpAcutePtsRows","acutePtsRows",parseInt(RP.acutePtsCount)||0);
   document.querySelectorAll("#rptPop [data-rp]").forEach(el=>{const k=el.dataset.rp;if(k!=="preview")el.value=RP[k]==null?"":RP[k]});
   document.querySelectorAll("#rptPop [data-rpchip]").forEach(el=>{const on=String(RP[el.dataset.rpchip])===el.dataset.rpval;
     el.classList.toggle("on",on);
@@ -704,6 +709,7 @@ function rpOpen(){
     if(!RP[rowsKey].length&&Array.isArray(RP[listKey]))RP[rowsKey]=RP[listKey].filter(x=>t(x)).map(x=>{const m=String(x).split(/\s+at\s+/i);return{bed:m[0]||"",time:m[1]||""}})};
   mig("resusPtsRows","resusPtsList");mig("acutePtsRows","acutePtsList");
   if(!RP.resusPtsCount&&RP.resusPtsRows.length)RP.resusPtsCount=String(RP.resusPtsRows.length);
+  if(!RP.acutePtsCount&&RP.acutePtsRows.length)RP.acutePtsCount=String(RP.acutePtsRows.length);
   if(RP.pm===undefined)RP.pm=D[H].pmTotal||"";
   if(RP.nd===undefined)RP.nd=D[H].ndTotal||"";
   if(!RP.ssuCap){try{RP.ssuCap=localStorage.getItem("su-rpt-cap-"+H)||""}catch(e){}}
@@ -762,7 +768,7 @@ document.addEventListener("input",e=>{
   RP[k]=e.target.value;
   if(RP_VKEY[k])RP.v[RP_VKEY[k]]=0;
   if(k==="ssuCap"){try{localStorage.setItem("su-rpt-cap-"+H,e.target.value)}catch(x){}}
-  rpSave();if(k==="resusPtsCount")rpRender();else rpPreview()});
+  rpSave();if(k==="resusPtsCount"||k==="acutePtsCount")rpRender();else rpPreview()});
 document.addEventListener("change",e=>{
   if(e.target.matches&&e.target.matches("#rptPop select[data-rp]"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 document.addEventListener("keydown",e=>{
