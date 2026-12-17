@@ -438,15 +438,13 @@ const RP_BARRIERS={
  enviro:"enviro/HS cleans"};
 const RP_GEN={
 delays:s=>{
-  const hrs=t(s.delaysHrs);
-  if(hrs!==""){const x=hrs+(hrs==="1"?"hr":"hrs");
-    return[`${x} delays onsite.`,`Delays ${x} onsite.`,`${x} of delays onsite.`,`Onsite delays ${x}.`,`Site delays ${x}.`]}
+  const num=t(s.delaysHrs)||(s.delays&&s.delays!=="none"&&s.delays!=="nil"?s.delays:"");
+  if(num!==""){const n=parseInt(num,10);if(!n)return null;const d=rpPl(n,"delay");
+    return[`${n} ${d} onsite.`,`${n} delayed ANSW ${rpPl(n,"car")} onsite.`,`${n} ANSW ${d} onsite.`,`Delays onsite: ${n}.`,`${n} ${d} onsite waiting to offload.`]}
   if(!s.delays)return null;
   if(s.delays==="none")return["No delays on site.","No delays onsite.","Nil delays onsite.","No site delays.","Delays: nil onsite."];
   if(s.delays==="nil")return["Nil delays onsite.","No delays on site.","No delays onsite.","Nil site delays.","Delays: nil onsite."];
-  const n=parseInt(s.delays,10);if(!n)return null;
-  const x=n+(n===1?"hr":"hrs");
-  return[`${x} delays onsite.`,`Delays ${x} onsite.`,`${x} of delays onsite.`,`Onsite delays ${x}.`,`Site delays ${x}.`]},
+  return null},
 barriers:s=>{
   const sel=Object.keys(RP_BARRIERS).filter(k=>(s.barriersSel||[]).includes(k)).map(k=>RP_BARRIERS[k]);
   const other=t(s.barriers);
@@ -582,8 +580,8 @@ function rpBuild(){
    <div class="rpHd"><h3 id="rpTitle">Report builder</h3><button type="button" class="rpX" id="rpClose" aria-label="Close">&times;</button></div>
    <div class="rpBody">
     <p class="rpHint">Fill in what applies — blank sections are left out of the report.</p>
-    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),n+(n===1?"hr":"hrs"))).join("")}</div>
-      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other hours","e.g. 14","decimal")}</div></div>
+    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),String(n))).join("")}</div>
+      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other number","e.g. 14")}</div></div>
     <div class="rpSec"><h4>ED barriers / challenges</h4><div class="rpChips">${RP_BCHIPS.map(([v,l])=>mchip(v,l)).join("")}</div>
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips">${chip("resus","0","Nil")}${chip("resus","1","1")}${chip("resus","2","2")}${chip("resus","3","3")}</div>
