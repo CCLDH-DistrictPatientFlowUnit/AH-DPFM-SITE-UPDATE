@@ -499,10 +499,11 @@ ready:s=>{
   if(pts)parts.push(rpPts(pts,s.acutePtsList));
   const F=rpJoin(parts),rest=parts.slice(1);
   const F2=rpJoin([parts[0].replace(" in acute pods",""),...rest]);
-  return[`${F}.`,`Acute pods: ${F2[0].toLowerCase()+F2.slice(1)}.`,
-    rest.length?`${parts[0]} w/ ${rpJoin(rest)}.`:`${F}.`,
-    `${parts.join(", ")}.`,
-    rest.length?`${parts[0]} — ${rpJoin(rest)}.`:`${F}.`]},
+  const bare=!hasBeds&&!F.includes("acute"),pre=bare?"Acute pods: ":"";
+  return[`${pre}${F}.`,bare?`${F} in acute pods.`:`Acute pods: ${F2[0].toLowerCase()+F2.slice(1)}.`,
+    rest.length?`${pre}${parts[0]} w/ ${rpJoin(rest)}.`:`${pre}${F}.`,
+    `${pre}${parts.join(", ")}.`,
+    rest.length?`${pre}${parts[0]} — ${rpJoin(rest)}.`:`${pre}${F}.`]},
 gdh:s=>{
   const n=t(s.gdhN);if(!n)return null;
   const loc=t(s.gdhLoc),tm=t(s.gdhTime);
