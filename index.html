@@ -542,6 +542,8 @@ disch:s=>{
   return V[s.disch]||null},
 staffing:(s,site)=>{
   const role=site==="Wyong"?"AHNM":"SNM";
+  if(s.staffAbove==="evenPm")return[`Site staffing even for PM, w/ ${role} working to improve for ND`,`Staffing even on the PM, ${role} working to improve for night shift`,`Site staffing even for PM — ${role} working to improve for ND`,`Even for PM, ${role} working to improve for ND`,`Site staffing even PM, ${role} working on improvements for ND`];
+  if(s.staffAbove==="evenBoth")return[`Site staffing even for PM and ND`,`Staffing even for PM and night shift`,`Site staffing even on the PM and ND`,`Even staffing for PM and ND`,`Site staffing even for both PM and ND`];
   if(s.staffAbove)return[`Site staffing as above w/ ${role} working to improve`,`Staffing as above, ${role} working to improve`,`Site staffing as above — ${role} working to improve`,`As above for site staffing w/ ${role} working to improve`,`Site staffing as above w/ ${role} working on improvements`];
   const pm=rpStaff(s.pm),nd=rpStaff(s.nd);
   if(pm==null&&nd==null)return null;
@@ -634,8 +636,8 @@ function rpBuild(){
       <label style="min-width:0"><span style="white-space:nowrap;font-size:11px">Upcoming discharges</span><select data-rp="ssuDis" id="rpSel-ssuDis"></select></label>
       <label style="min-width:0"><span style="white-space:nowrap;font-size:11px">Upcoming plans</span><select data-rp="ssuPlans" id="rpSel-ssuPlans"></select></label></div></div>
     <div class="rpSec"><h4>Discharges - tracking</h4><div class="rpChips">${chip("disch","exceed","Exceed both")}${chip("disch","meet","Meet both")}${chip("disch","short","Short of both")}${chip("disch","exceedSite","Exceed site, short ED")}${chip("disch","exceedEd","Short site, exceed ED")}</div></div>
-    <div class="rpSec"><h4>Site staffing</h4><div class="rpRow">${inp("pm","PM","e.g. -1, 0, +1","text")}${inp("nd","Night shift","e.g. 0","text")}</div>
-      <div class="rpChips" style="margin-top:8px">${chip("staffAbove","1","As above w/ SNM working to improve")}</div>
+    <div class="rpSec"><h4>Site staffing</h4><span class="rpSub">Pulls from the form above — or pick:</span>
+      <div class="rpChips" style="margin-top:6px">${chip("staffAbove","above","As above w/ SNM working to improve")}${chip("staffAbove","evenPm","Even for PM, w/ SNM working to improve for ND")}${chip("staffAbove","evenBoth","Even for both PM and ND")}</div>
       <span class="rpSub" style="margin-top:9px">Areas of concern</span>
       <textarea data-rp="concerns" placeholder="Optional — only if there are any"></textarea></div>
     <div class="rpSec"><h4>Doctor staffing</h4><div class="rpRow">${inp("ratio","ED senior medical ratio","e.g. 3:1:3","text")}</div>
@@ -678,8 +680,10 @@ function rpRender(){
     const el=$("#rpSel-"+k);if(el)el.innerHTML=`<option value="">\u2014</option>`+Array.from({length:rMax+1},(_,n)=>`<option value="${n}">${n}</option>`).join("")}
   for(const k of["ssuReady","ssuDis","ssuPlans"]){
     const el=$("#rpSel-"+k);if(el)el.innerHTML=`<option value="">\u2014</option>`+Array.from({length:13},(_,n)=>`<option value="${n}">${n}</option>`).join("")}
-  const sa=document.querySelector('#rptPop [data-rpchip="staffAbove"]');
-  if(sa)sa.textContent=`As above w/ ${H==="Wyong"?"AHNM":"SNM"} working to improve`;
+  const role=H==="Wyong"?"AHNM":"SNM";
+  document.querySelectorAll('#rptPop [data-rpchip="staffAbove"]').forEach(el=>{
+    if(el.dataset.rpval==="above")el.textContent=`As above w/ ${role} working to improve`;
+    if(el.dataset.rpval==="evenPm")el.textContent=`Even for PM, w/ ${role} working to improve for ND`});
   const hr=$("#rpResusHeldRow");if(hr)hr.style.display=RP.resus==="0"?"flex":"none";
   const sg={unchanged:"#rpSurgeUnchanged",reduced:"#rpSurgeReduced",incDemand:"#rpSurgeDemand",incOpening:"#rpSurgeOpening"};
   for(const k in sg){const el=$(sg[k]);if(el)el.style.display=RP.surgeAdj===k?"flex":"none"}
@@ -703,8 +707,7 @@ function rpOpen(){
   mig("resusPtsRows","resusPtsList");mig("acutePtsRows","acutePtsList");
   if(!RP.resusPtsCount&&RP.resusPtsRows.length)RP.resusPtsCount=String(RP.resusPtsRows.length);
   if(!RP.acutePtsCount&&RP.acutePtsRows.length)RP.acutePtsCount=String(RP.acutePtsRows.length);
-  if(RP.pm===undefined)RP.pm=D[H].pmTotal||"";
-  if(RP.nd===undefined)RP.nd=D[H].ndTotal||"";
+  RP.pm=D[H].pmTotal||"";RP.nd=D[H].ndTotal||"";
   if(!RP.ssuCap){try{RP.ssuCap=localStorage.getItem("su-rpt-cap-"+H)||""}catch(e){}}
   rpRender();
   $("#rptPop").classList.add("on")}
