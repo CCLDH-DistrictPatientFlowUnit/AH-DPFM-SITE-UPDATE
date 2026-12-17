@@ -439,8 +439,12 @@ const RP_BARRIERS={
 const RP_GEN={
 delays:s=>{
   const num=t(s.delaysHrs)||(s.delays&&s.delays!=="none"&&s.delays!=="nil"?s.delays:"");
+  let len=t(s.delaysLen);
+  if(/^\d+(\.\d+)?$/.test(len))len+=len==="1"?"hr":"hrs";
+  const up=len?` up to ${len}`:"";
   if(num!==""){const n=parseInt(num,10);if(!n)return null;const d=rpPl(n,"delay");
-    return[`${n} ${d} onsite.`,`${n} delayed ANSW ${rpPl(n,"car")} onsite.`,`${n} ANSW ${d} onsite.`,`Delays onsite: ${n}.`,`${n} ${d} onsite waiting to offload.`]}
+    return[`${n} ${d} onsite${up}.`,`${n} delayed ANSW ${rpPl(n,"car")} onsite${len?`,${up}`:""}.`,`${n} ANSW ${d} onsite${up}.`,`Delays onsite: ${n}${len?`,${up}`:""}.`,`${n} ${d} onsite waiting to offload${len?`,${up}`:""}.`]}
+  if(len)return[`Delays onsite${up}.`,`Onsite delays${up}.`,`ANSW delays onsite${up}.`,`Delays on site${up}.`,`Delayed cars onsite${up}.`];
   if(!s.delays)return null;
   if(s.delays==="none")return["No delays on site.","No delays onsite.","Nil delays onsite.","No site delays.","Delays: nil onsite."];
   if(s.delays==="nil")return["Nil delays onsite.","No delays on site.","No delays onsite.","Nil site delays.","Delays: nil onsite."];
@@ -565,7 +569,7 @@ function rpReport(s){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0;
-const RP_DEF=()=>({delays:"",delaysHrs:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",gdhN:"",gdhLoc:"",gdhTime:"",ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
+const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",gdhN:"",gdhLoc:"",gdhTime:"",ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
 const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",acuteBeds:"ready",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 function rpBuild(){
@@ -581,7 +585,7 @@ function rpBuild(){
    <div class="rpBody">
     <p class="rpHint">Fill in what applies — blank sections are left out of the report.</p>
     <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),String(n))).join("")}</div>
-      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other number","e.g. 14")}</div></div>
+      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other number","e.g. 14")}${inp("delaysLen","Delay length","e.g. 2hrs","text")}</div></div>
     <div class="rpSec"><h4>ED barriers / challenges</h4><div class="rpChips">${RP_BCHIPS.map(([v,l])=>mchip(v,l)).join("")}</div>
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips">${chip("resus","0","Nil")}${chip("resus","1","1")}${chip("resus","2","2")}${chip("resus","3","3")}</div>
