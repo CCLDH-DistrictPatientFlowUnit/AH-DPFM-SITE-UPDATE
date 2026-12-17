@@ -622,11 +622,11 @@ function rpBuild(){
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips" id="rpResusBays"></div>
       <div class="rpRow" id="rpResusHeldRow" style="margin-top:8px;display:none">${inp("resusHeld","Bed being held for resus","e.g. A2 \u2014 blank if none held","text")}</div>
-      <div class="rpRow" style="margin-top:9px">${sel("resusReady","Ready beds for transfer out")}${sel("resusPlans","Upcoming plans")}</div>
+      <div class="rpRow" style="margin-top:9px">${sel("resusReady","Ready beds")}${sel("resusPlans","Upcoming plans")}</div>
       <div class="rpRow" style="margin-top:9px">${sel("resusDis","Upcoming discharges")}${sel("resusPtsCount","PTS pickup")}</div>
       <div id="rpResusPtsRows"></div></div>
     <div class="rpSec"><h4>Acute pods</h4><span class="rpSub">Beds available</span><div class="rpChips">${rpNumChips("acuteBeds",10,"Nil")}</div>
-      <div class="rpRow" style="margin-top:9px">${sel("ready","Ready beds for transfer out")}${sel("plans","Upcoming plans")}</div>
+      <div class="rpRow" style="margin-top:9px">${sel("ready","Ready beds")}${sel("plans","Upcoming plans")}</div>
       <div class="rpRow" style="margin-top:7px">${sel("acuteDis","Upcoming discharges")}${sel("acutePtsCount","PTS pickup")}</div>
       <div id="rpAcutePtsRows"></div></div>
     <div class="rpSec"><h4>SSU</h4><div class="rpRow" style="flex-wrap:nowrap;align-items:flex-end">
