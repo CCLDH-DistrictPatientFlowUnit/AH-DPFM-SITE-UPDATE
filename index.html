@@ -405,28 +405,33 @@ const rpPl=(n,w)=>w+(Math.abs(+n)===1?"":"s");
 const rpJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const rpStaff=x=>{if(blank(x))return null;const n=staffNum(x);if(typeof n!=="number")return t(x);return n===0?"even":staffFmt(n)};
 const RP_BARRIERS={
- acuity:"delays influenced by acuity",
- answ:"high volume of ANSW presentations",
- bat:"back-to-back BAT calls trumping existing plans",
- walkins:"high acuity walk-ins trumping plans",
- boh:"limited BOH capacity to support flow out of ED",
- proc_staff:"processing delays due to medical staffing",
- proc_train:"processing delays due to medical training",
- slow_dis:"slow discharges across site",
- specialty:"specialty demand in ED",
- resus_demand:"high resus and acute demand",
- high_volume:"high volume of presentations",
+ acuity:"acuity",
+ answ:"ANSW volume",
+ bat:"BAT calls",
+ walkins:"acuity walk-ins",
+ boh:"limited BOH capacity",
+ proc_staff:"processing delays (medical staffing)",
+ proc_train:"processing delays (medical training)",
+ slow_dis:"slow discharges",
+ specialty:"specialty demand",
+ resus_demand:"resus/acute demand",
+ high_volume:"high presentations",
  imaging:"imaging delays",
- mh:"M/H demand and SAR room waits",
- disposition:"slow disposition plans",
- transfer:"delays in transfers out of ED",
- enviro:"environmental / HS clean delays"};
+ mh:"M/H demand",
+ disposition:"slow disposition",
+ transfer:"transfer delays",
+ enviro:"enviro/HS cleans"};
 const RP_GEN={
 delays:s=>{
+  const hrs=t(s.delaysHrs);
+  if(hrs!==""){const x=hrs+(hrs==="1"?"hr":"hrs");
+    return[`${x} delays onsite.`,`Delays ${x} onsite.`,`${x} of delays onsite.`,`Onsite delays ${x}.`,`Site delays ${x}.`]}
   if(!s.delays)return null;
-  if(s.delays==="none")return["No delays onsite.","No delays on site.","Nil delays onsite.","No site delays.","Delays: nil onsite."];
-  const x={"1":"up to 1hr","2":"up to 2hrs","3":"up to 3hrs","4":"up to 4hrs","4+":"over 4hrs"}[s.delays];
-  return[`Delays ${x} onsite.`,`Onsite delays ${x}.`,`Delays of ${x} onsite.`,`Site delays ${x}.`,`${x[0].toUpperCase()+x.slice(1)} delays onsite.`]},
+  if(s.delays==="none")return["No delays on site.","No delays onsite.","Nil delays onsite.","No site delays.","Delays: nil onsite."];
+  if(s.delays==="nil")return["Nil delays onsite.","No delays on site.","No delays onsite.","Nil site delays.","Delays: nil onsite."];
+  const n=parseInt(s.delays,10);if(!n)return null;
+  const x=n+(n===1?"hr":"hrs");
+  return[`${x} delays onsite.`,`Delays ${x} onsite.`,`${x} of delays onsite.`,`Onsite delays ${x}.`,`Site delays ${x}.`]},
 barriers:s=>{
   const sel=Object.keys(RP_BARRIERS).filter(k=>(s.barriersSel||[]).includes(k)).map(k=>RP_BARRIERS[k]);
   const other=t(s.barriers);
@@ -547,8 +552,8 @@ function rpReport(s){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0;
-const RP_DEF=()=>({delays:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",gdhN:"",gdhLoc:"",gdhTime:"",ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
-const RP_BCHIPS=[["acuity","Delays influenced by acuity"],["answ","High volume of ANSW presentations"],["bat","Back-to-back BAT calls trumping plans"],["walkins","High acuity walk-ins trumping plans"],["boh","Limited BOH capacity"],["proc_staff","Processing delays — medical staffing"],["proc_train","Processing delays — medical training"],["slow_dis","Slow discharges across site"],["specialty","Specialty demand in ED"],["resus_demand","Resus / acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro / HS cleans"]];
+const RP_DEF=()=>({delays:"",delaysHrs:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",gdhN:"",gdhLoc:"",gdhTime:"",ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
+const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 function rpBuild(){
   if($("#rptPop"))return;
   const chip=(k,val,lab)=>`<button type="button" class="rpChip" data-rpchip="${k}" data-rpval="${val}">${lab}</button>`;
@@ -561,7 +566,8 @@ function rpBuild(){
    <div class="rpHd"><h3 id="rpTitle">Report builder</h3><button type="button" class="rpX" id="rpClose" aria-label="Close">&times;</button></div>
    <div class="rpBody">
     <p class="rpHint">Fill in what applies — blank sections are left out of the report.</p>
-    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays")}${chip("delays","1","Up to 1hr")}${chip("delays","2","Up to 2hrs")}${chip("delays","3","Up to 3hrs")}${chip("delays","4","Up to 4hrs")}${chip("delays","4+","Over 4hrs")}</div></div>
+    <div class="rpSec"><h4>Delays onsite</h4><div class="rpChips">${chip("delays","none","No delays on site")}${chip("delays","nil","Nil delays onsite")}${[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>chip("delays",String(n),n+(n===1?"hr":"hrs"))).join("")}</div>
+      <div class="rpRow" style="margin-top:9px">${inp("delaysHrs","Other hours","e.g. 14","decimal")}</div></div>
     <div class="rpSec"><h4>ED barriers / challenges</h4><div class="rpChips">${RP_BCHIPS.map(([v,l])=>mchip(v,l)).join("")}</div>
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips">${chip("resus","0","Nil")}${chip("resus","1","1")}${chip("resus","2","2")}${chip("resus","3","3")}</div>
