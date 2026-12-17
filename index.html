@@ -517,8 +517,8 @@ ssu:s=>{
   const C=cap?` of ${cap}`:"";
   const tail=[];
   if(rd!=="")tail.push(`${rd} ready ${rpPl(rd,"bed")}`);
-  if(pl!=="")tail.push(`${pl} upcoming ${rpPl(pl,"plan")}`);
   if(d!=="")tail.push(`${d} upcoming ${rpPl(d,"discharge")}`);
+  if(pl!=="")tail.push(`${pl} upcoming ${rpPl(pl,"plan")}`);
   if(!tail.length)return[`SSU at ${cur}${C}`,`SSU ${cur}${C}`,`SSU at ${cur}${cap?`/${cap}`:""}`,`SSU occupancy ${cur}${C}`,`SSU ${cur}${C} occupied`];
   if(rd===""&&pl===""&&d!==""){
     const D=` w/ ${d} upcoming ${rpPl(d,"discharge")}`;
@@ -623,10 +623,12 @@ function rpBuild(){
       <span class="rpSub" style="margin-top:9px">PTS transfers out</span>
       <div id="rpAcutePtsRows"></div>
       <div class="rpChips" style="margin-top:8px"><button type="button" class="rpChip" data-rpadd="acutePtsRows">+ Add PTS transfer</button></div></div>
-    <div class="rpSec"><h4>SSU</h4><div class="rpRow">${inp("ssuCur","At","e.g. 12")}${inp("ssuCap","Of","e.g. 12")}</div>
-      <span class="rpSub" style="margin-top:9px">Ready beds</span><div class="rpChips">${rpNumChips("ssuReady",12)}</div>
-      <span class="rpSub" style="margin-top:9px">Upcoming plans</span><div class="rpChips">${rpNumChips("ssuPlans",12)}</div>
-      <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips">${rpNumChips("ssuDis",12)}</div></div>
+    <div class="rpSec"><h4>SSU</h4><div class="rpRow" style="flex-wrap:nowrap">
+      <label style="min-width:0"><span>At</span><input data-rp="ssuCur" placeholder="e.g. 12" inputmode="numeric" autocomplete="off"></label>
+      <label style="min-width:0"><span>Of</span><input data-rp="ssuCap" placeholder="e.g. 12" inputmode="numeric" autocomplete="off"></label>
+      <label style="min-width:0"><span>Ready beds</span><select data-rp="ssuReady" id="rpSel-ssuReady"></select></label>
+      <label style="min-width:0"><span>Upcoming discharges</span><select data-rp="ssuDis" id="rpSel-ssuDis"></select></label>
+      <label style="min-width:0"><span>Upcoming plans</span><select data-rp="ssuPlans" id="rpSel-ssuPlans"></select></label></div></div>
     <div class="rpSec"><h4>Discharges - tracking</h4><div class="rpChips">${chip("disch","exceed","Exceed both")}${chip("disch","meet","Meet both")}${chip("disch","short","Short of both")}${chip("disch","exceedSite","Exceed site, short ED")}${chip("disch","exceedEd","Short site, exceed ED")}</div></div>
     <div class="rpSec"><h4>Site staffing</h4><div class="rpRow">${inp("pm","PM","e.g. -1, 0, +1","text")}${inp("nd","Night shift","e.g. 0","text")}</div>
       <div class="rpChips" style="margin-top:8px">${chip("staffAbove","1","As above w/ SNM working to improve")}</div>
@@ -670,6 +672,8 @@ function rpRender(){
   setRow("#rpResusBays","resus",true);
   for(const k of["resusReady","resusPlans","resusDis","resusPtsCount"]){
     const el=$("#rpSel-"+k);if(el)el.innerHTML=`<option value="">\u2014</option>`+Array.from({length:rMax+1},(_,n)=>`<option value="${n}">${n}</option>`).join("")}
+  for(const k of["ssuReady","ssuDis","ssuPlans"]){
+    const el=$("#rpSel-"+k);if(el)el.innerHTML=`<option value="">\u2014</option>`+Array.from({length:13},(_,n)=>`<option value="${n}">${n}</option>`).join("")}
   const sa=document.querySelector('#rptPop [data-rpchip="staffAbove"]');
   if(sa)sa.textContent=`As above w/ ${H==="Wyong"?"AHNM":"SNM"} working to improve`;
   const hr=$("#rpResusHeldRow");if(hr)hr.style.display=RP.resus==="0"?"flex":"none";
