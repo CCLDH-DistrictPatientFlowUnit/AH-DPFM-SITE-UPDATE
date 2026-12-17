@@ -558,9 +558,23 @@ carps:s=>{
   if(c!=null&&h!=null)return[`CARPS ${c} and HS ${h} on the ${sh}.`,`CARPS ${c}, HS ${h} on the ${sh}.`,`CARPS ${c} / HS ${h} ${sh}.`,`HS ${h} and CARPS ${c} on the ${sh}.`,`CARPS staffing ${c}, HS ${h} on the ${sh}.`];
   if(c!=null)return[`CARPS ${c} on the ${sh}.`,`CARPS staffing ${c} on the ${sh}.`,`CARPS ${c} ${sh}.`,`CARPS: ${c} on the ${sh}.`,`CARPS ${c} for the ${sh}.`];
   return[`HS ${h} on the ${sh}.`,`HS staffing ${h} on the ${sh}.`,`HS ${h} ${sh}.`,`HS: ${h} on the ${sh}.`,`HS ${h} for the ${sh}.`]},
+surge:s=>{
+  const a=s.surgeAdj;if(!a)return null;
+  if(a==="unchanged"){const n=t(s.surgeAt);
+    return n?[`SURGE remains unchanged at ${n}`,`SURGE unchanged at ${n}`,`SURGE remains at ${n}`,`SURGE holding at ${n}`,`SURGE steady at ${n}`]
+      :["SURGE remains unchanged","SURGE unchanged","SURGE remains as is","SURGE holding","SURGE steady"]}
+  if(a==="reduced"){const n=t(s.surgeClosed),ar=t(s.surgeRedArea);
+    const mid=n?`${n} closed`:"beds closed",tail=ar?` in ${ar}`:"";
+    return[`SURGE reduced with ${mid}${tail}`,`SURGE reduced, ${mid}${tail}`,`SURGE reduced with ${n?n+" beds":"beds"} closed${tail}`,`SURGE down with ${mid}${tail}`,`SURGE reduced \u2014 ${mid}${tail}`]}
+  if(a==="incDemand"){const ar=t(s.surgeDemArea),tail=ar?` in ${ar}`:"";
+    return[`SURGE increased with ongoing demand${tail}`,`SURGE increased due to ongoing demand${tail}`,`SURGE up with ongoing demand${tail}`,`SURGE increased \u2014 ongoing demand${tail}`,`SURGE increased with demand${tail}`]}
+  if(a==="incOpening"){const ar=t(s.surgeOpenArea);
+    if(!ar)return["SURGE increased with opening of additional beds","SURGE increased with additional beds opening","SURGE up with additional beds opening","SURGE increased \u2014 additional beds opening","SURGE increased following additional beds opening"];
+    return[`SURGE increased with the opening of ${ar}`,`SURGE increased with opening of ${ar}`,`SURGE up with the opening of ${ar}`,`SURGE increased \u2014 opening of ${ar}`,`SURGE increased following opening of ${ar}`]}
+  return null},
 pts:s=>{const x=t(s.pts);return x?[x]:null}
 };
-const RP_ORDER=["delays","barriers","resus","ready","ssu","disch","staffing","concerns","medical","carps","pts"];
+const RP_ORDER=["delays","barriers","resus","ready","ssu","disch","staffing","concerns","medical","carps","surge","pts"];
 function rpReport(s){
   const v=s.v||{},out=[];
   for(const k of RP_ORDER){const vars=RP_GEN[k](s);if(!vars)continue;
@@ -570,8 +584,8 @@ function rpReport(s){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0,rpClearArmed=0;
-const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusHeld:"",resusReady:"",resusPlans:"",resusDis:"",resusPtsRows:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePtsRows:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
-const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
+const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusHeld:"",resusReady:"",resusPlans:"",resusDis:"",resusPtsRows:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePtsRows:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",surgeAdj:"",surgeAt:"",surgeClosed:"",surgeRedArea:"",surgeDemArea:"",surgeOpenArea:"",pts:"",v:{}});
+const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps",surgeAdj:"surge"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 const rpChip=(k,val,lab)=>`<button type="button" class="rpChip" data-rpchip="${k}" data-rpval="${val}">${lab}</button>`;
 const rpNumChips=(k,max,nil)=>{let h=nil?rpChip(k,"0","Nil"):"";for(let n=nil?1:0;n<=max;n++)h+=rpChip(k,String(n),String(n));return h};
@@ -618,6 +632,11 @@ function rpBuild(){
       <span class="rpSub" style="margin-top:9px">Shortages</span>
       <div class="rpRow sm">${inp("cmo","CMO","e.g. 3")}${inp("docReg","REG","e.g. 1")}${inp("docSrmo","SRMO","e.g. 1")}${inp("docRmo","RMO","e.g. 1")}${inp("docJmo","JMO","e.g. 1")}</div>${shifts("medShift")}</div>
     <div class="rpSec"><h4>CARPS / HS</h4><div class="rpRow">${inp("carps","CARPS","e.g. 0","text")}${inp("hs","HS","e.g. -1","text")}</div>${shifts("carpsShift")}</div>
+    <div class="rpSec"><h4>SURGE adjustments</h4><div class="rpChips">${chip("surgeAdj","unchanged","Remains unchanged")}${chip("surgeAdj","reduced","Reduced")}${chip("surgeAdj","incDemand","Increased \u2014 demand")}${chip("surgeAdj","incOpening","Increased \u2014 opening")}</div>
+      <div class="rpRow" id="rpSurgeUnchanged" style="margin-top:9px;display:none">${inp("surgeAt","SURGE remains unchanged at","e.g. 16")}</div>
+      <div class="rpRow" id="rpSurgeReduced" style="margin-top:9px;display:none">${inp("surgeClosed","Closed","e.g. 4")}${inp("surgeRedArea","In (area)","e.g. MAU","text")}</div>
+      <div class="rpRow" id="rpSurgeDemand" style="margin-top:9px;display:none">${inp("surgeDemArea","Ongoing demand in","e.g. Medical","text")}</div>
+      <div class="rpRow" id="rpSurgeOpening" style="margin-top:9px;display:none">${inp("surgeOpenArea","Opening of","e.g. 3F","text")}</div></div>
     <div class="rpSec"><h4>PTS — Patient Transport Service</h4><textarea data-rp="pts" placeholder="Point of discussion (optional) — added as its own line"></textarea></div>
    </div>
    <div class="rpFt"><h4>Report preview</h4>
@@ -642,6 +661,8 @@ function rpRender(){
   const setRow=(id,k,nil)=>{const el=$(id);if(el)el.innerHTML=rpNumChips(k,rMax,nil)};
   setRow("#rpResusBays","resus",true);setRow("#rpResusReady","resusReady");setRow("#rpResusPlans","resusPlans");setRow("#rpResusDis","resusDis");
   const hr=$("#rpResusHeldRow");if(hr)hr.style.display=RP.resus==="0"?"flex":"none";
+  const sg={unchanged:"#rpSurgeUnchanged",reduced:"#rpSurgeReduced",incDemand:"#rpSurgeDemand",incOpening:"#rpSurgeOpening"};
+  for(const k in sg){const el=$(sg[k]);if(el)el.style.display=RP.surgeAdj===k?"flex":"none"}
   rpPtsRowsHtml("#rpResusPtsRows","resusPtsRows");
   rpPtsRowsHtml("#rpAcutePtsRows","acutePtsRows");
   document.querySelectorAll("#rptPop [data-rp]").forEach(el=>{const k=el.dataset.rp;if(k!=="preview")el.value=RP[k]==null?"":RP[k]});
