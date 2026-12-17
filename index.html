@@ -568,6 +568,7 @@ function rpReport(s){
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0;
 const RP_DEF=()=>({delays:"",delaysHrs:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",gdhN:"",gdhLoc:"",gdhTime:"",ssuCur:"",ssuCap:"",ssuReady:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
+const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",acuteBeds:"ready",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 function rpBuild(){
   if($("#rptPop"))return;
@@ -639,11 +640,13 @@ document.addEventListener("click",e=>{
   if(mc){const k=mc.dataset.rpmulti,val=mc.dataset.rpval;
     const arr=RP[k]||(RP[k]=[]);const i=arr.indexOf(val);
     if(i>=0)arr.splice(i,1);else arr.push(val);
+    if(RP_VKEY[k])RP.v[RP_VKEY[k]]=0;
     rpSave();rpRender();return}
   const ch=e.target.closest("[data-rpchip]");
   if(ch){const k=ch.dataset.rpchip,val=ch.dataset.rpval;
     if(k==="medShift"||k==="carpsShift")RP[k]=val;
     else RP[k]=RP[k]===val?"":val;
+    if(RP_VKEY[k])RP.v[RP_VKEY[k]]=0;
     rpSave();rpRender();return}
   if(e.target.closest("#rpClose")||e.target.closest("#rpCancel")){rpClose();return}
   if(e.target.closest("#rpShuffle")){
