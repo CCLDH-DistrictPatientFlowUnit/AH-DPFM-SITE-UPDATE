@@ -466,14 +466,16 @@ resus:s=>{
   add(s.resusPts,n=>rpPts(n,s.resusPtsList));
   const hasBays=s.resus!==""&&s.resus!=null;
   if(!hasBays&&!flow.length)return null;
+  const held=+s.resus===0?t(s.resusHeld):"";
   if(hasBays&&!flow.length){
     const n=+s.resus;
+    if(!n&&held)return[`Nil resus bays available, ${held} being held for resus.`,`No resus bays available, ${held} held for resus.`,`Nil resus bays available w/ ${held} being held for resus.`,`Resus bays: nil available, ${held} held for resus.`,`Nil resus capacity, ${held} being held for resus.`];
     if(!n)return["Nil resus bays available.","No resus bays available.","Resus bays: nil available.","Nil resus capacity.","No resus capacity available."];
     const b=rpPl(n,"bay");
     return[`${n} Resus ${b} available.`,`${n} resus ${b} available.`,`Resus: ${n} ${b} available.`,`${n} resus ${b} free.`,`Resus bays available: ${n}.`]}
   const F=rpJoin(flow);
   if(!hasBays)return[`Resus: ${F}.`,`Resus — ${F}.`,`In resus: ${F}.`,`Resus flow: ${F}.`,`${F[0].toUpperCase()+F.slice(1)} in resus.`];
-  const bp=+s.resus===0?"Nil resus bays available":`${+s.resus} Resus ${rpPl(s.resus,"bay")} available`;
+  const bp=+s.resus===0?`Nil resus bays available${held?`, ${held} being held for resus`:""}`:`${+s.resus} Resus ${rpPl(s.resus,"bay")} available`;
   const bpLow=bp.replace("Resus","resus");
   return[`${bp}, ${F}.`,`${bp} w/ ${F}.`,`Resus: ${bpLow[0].toLowerCase()+bpLow.slice(1)}, ${F}.`,`${bp} — ${F}.`,`${bp}; ${F}.`]},
 ready:s=>{
@@ -568,7 +570,7 @@ function rpReport(s){
    heading (no pointer cursor, so it stays hidden). Preview first, then
    Add to notes appends the report to the Notes box. */
 let RP=null,rpEdited=false,rpArmed=0,rpClearArmed=0;
-const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",resusPtsList:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",acutePtsList:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
+const RP_DEF=()=>({delays:"",delaysHrs:"",delaysLen:"",barriersSel:[],barriers:"",resus:"",resusHeld:"",resusReady:"",resusPlans:"",resusDis:"",resusPts:"",resusPtsList:[],acuteBeds:"",ready:"",plans:"",acuteDis:"",acutePts:"",acutePtsList:[],ssuCur:"",ssuCap:"",ssuReady:"",ssuPlans:"",ssuDis:"",disch:"",pm:undefined,nd:undefined,staffAbove:"",concerns:"",ratio:"",cmo:"",docReg:"",docSrmo:"",docRmo:"",docJmo:"",medShift:"PM",carps:"",hs:"",carpsShift:"PM",pts:"",v:{}});
 const RP_VKEY={delays:"delays",barriersSel:"barriers",resus:"resus",resusReady:"resus",resusPlans:"resus",resusDis:"resus",resusPts:"resus",acuteBeds:"ready",ready:"ready",plans:"ready",acuteDis:"ready",acutePts:"ready",ssuReady:"ssu",ssuPlans:"ssu",ssuDis:"ssu",disch:"disch",staffAbove:"staffing",medShift:"medical",carpsShift:"carps"};
 const RP_BCHIPS=[["acuity","Acuity"],["answ","ANSW volume"],["bat","BAT calls"],["walkins","Acuity walk-ins"],["boh","Limited BOH"],["proc_staff","Processing — staffing"],["proc_train","Processing — training"],["slow_dis","Slow discharges"],["specialty","Specialty demand"],["resus_demand","Resus/acute demand"],["high_volume","High presentations"],["imaging","Imaging delays"],["mh","M/H demand"],["disposition","Slow disposition"],["transfer","Transfer delays"],["enviro","Enviro/HS cleans"]];
 const rpChip=(k,val,lab)=>`<button type="button" class="rpChip" data-rpchip="${k}" data-rpval="${val}">${lab}</button>`;
@@ -589,6 +591,7 @@ function rpBuild(){
     <div class="rpSec"><h4>ED barriers / challenges</h4><div class="rpChips">${RP_BCHIPS.map(([v,l])=>mchip(v,l)).join("")}</div>
       <textarea data-rp="barriers" placeholder="Other barrier (optional)" style="margin-top:8px"></textarea></div>
     <div class="rpSec"><h4>Resus</h4><span class="rpSub">Bays available</span><div class="rpChips" id="rpResusBays"></div>
+      <div class="rpRow" id="rpResusHeldRow" style="margin-top:8px;display:none">${inp("resusHeld","Bed being held for resus","e.g. A2 \u2014 blank if none held","text")}</div>
       <span class="rpSub" style="margin-top:9px">Ready beds for transfer out</span><div class="rpChips" id="rpResusReady"></div>
       <span class="rpSub" style="margin-top:9px">Upcoming plans</span><div class="rpChips" id="rpResusPlans"></div>
       <span class="rpSub" style="margin-top:9px">Upcoming discharges</span><div class="rpChips" id="rpResusDis"></div>
@@ -638,6 +641,7 @@ function rpRender(){
   const rMax=H==="Wyong"?4:5;
   const setRow=(id,k,nil)=>{const el=$(id);if(el)el.innerHTML=rpNumChips(k,rMax,nil)};
   setRow("#rpResusBays","resus",true);setRow("#rpResusReady","resusReady");setRow("#rpResusPlans","resusPlans");setRow("#rpResusDis","resusDis");setRow("#rpResusPts","resusPts");
+  const hr=$("#rpResusHeldRow");if(hr)hr.style.display=RP.resus==="0"?"flex":"none";
   rpPtsList("#rpResusPtsList","resusPts","resusPtsList");
   rpPtsList("#rpAcutePtsList","acutePts","acutePtsList");
   document.querySelectorAll("#rptPop [data-rp]").forEach(el=>{const k=el.dataset.rp;if(k!=="preview")el.value=RP[k]==null?"":RP[k]});
